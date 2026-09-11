@@ -2,7 +2,61 @@
   command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
+  edge_functions = "netlify/edge-functions"
 
+# Edge-side SEO rendering — rewrites the <head> of HTML page responses and
+# injects crawler-readable body blocks for listings. Excludes API routes, the
+# functions themselves, sitemap/robots and every static-asset path so it never
+# runs on a request that doesn't return index.html.
+[[edge_functions]]
+  path = "/*"
+  function = "seo-meta"
+  excludedPath = [
+    "/api/*",
+    "/.netlify/*",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/og-image.png",
+    "/assets/*",
+    "/images/*",
+    "/*.js",
+    "/*.mjs",
+    "/*.css",
+    "/*.svg",
+    "/*.png",
+    "/*.jpg",
+    "/*.jpeg",
+    "/*.webp",
+    "/*.ico",
+    "/*.map",
+    "/*.json",
+    "/*.txt",
+    "/*.xml",
+    "/*.woff",
+    "/*.woff2",
+  ]
+
+# API → Netlify Functions. MUST come before the SPA catch-all.
+[[redirects]]
+  from = "/api/listings"
+  to = "/.netlify/functions/listings"
+  status = 200
+
+[[redirects]]
+  from = "/api/agents"
+  to = "/.netlify/functions/agents"
+  status = 200
+
+# Dynamic sitemap. `force` because a static public/sitemap.xml would otherwise
+# win over this redirect — the build-time generator that used to write that
+# file has been removed, and this guards against it coming back silently.
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/sitemap"
+  status = 200
+  force = true
+
+# SPA catch-all.
 [[redirects]]
   from = "/*"
   to = "/index.html"

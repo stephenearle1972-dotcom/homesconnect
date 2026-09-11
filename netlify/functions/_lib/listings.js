@@ -6,8 +6,14 @@
 //
 // Cached per Lambda container for 5 minutes to keep redirects fast.
 
+// LISTINGS_CSV_URL is already set per deploy context (production -> the live
+// listings tab, deploy-preview/branch-deploy -> SandboxListings), so honouring
+// it here keeps every server-rendered surface reading the same rows the React
+// app reads in that same context. Its production value is identical to the
+// literal below, so production behaviour is unchanged.
 const CSV_URL =
   process.env.HOMESCONNECT_LISTINGS_CSV_URL ||
+  process.env.LISTINGS_CSV_URL ||
   'https://docs.google.com/spreadsheets/d/1SMlKNPToUnmh0VzxJmcjti6DPsUML1K7xk4PqvOMKmU/export?format=csv&gid=511887476';
 
 const TTL_MS = 5 * 60 * 1000;

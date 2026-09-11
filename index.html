@@ -6,7 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0e3b2e" />
 
-    <!-- Primary meta (homepage defaults; per-route values are set client-side by <Seo />) -->
+    <!-- SEO-FALLBACK-START
+         Site-wide static safety net (homepage defaults). Client-side, <Seo />
+         (src/lib/seo.tsx) still overwrites these on every route once React
+         hydrates — that layer is unchanged and is what handles in-app
+         navigation. The block below exists for anyone who never runs the JS:
+         raw curl, ChatGPT/Bing crawlers, WhatsApp and Facebook link scrapers.
+         The seo-meta edge function (netlify/edge-functions/seo-meta.ts)
+         replaces everything between these two markers with route-specific
+         tags on every HTML request it can resolve; when it can't (unknown
+         listing id, data fetch failed, function error) it leaves this block
+         alone, so the generic brand card always still appears rather than
+         nothing at all. Do not remove these markers — the edge function's
+         text replacement depends on finding them exactly. The site-wide
+         Organization/WebSite JSON-LD lives OUTSIDE them on purpose, so it
+         survives on every route. -->
     <title>HomesConnect — Buy, Rent and Sell Property on WhatsApp | South Africa</title>
     <meta name="description" content="HomesConnect is South Africa's WhatsApp-powered property search. Browse homes to buy or rent, list your own property, and connect with sellers directly on WhatsApp." />
     <meta name="robots" content="index,follow" />
@@ -28,6 +42,41 @@
     <meta name="twitter:title" content="HomesConnect — Buy, Rent and Sell Property on WhatsApp | South Africa" />
     <meta name="twitter:description" content="South Africa's WhatsApp-powered property search. Browse homes to buy or rent, list your own property, and connect with sellers directly on WhatsApp." />
     <meta name="twitter:image" content="https://homesconnect.co.za/og-image.png" />
+    <!-- SEO-FALLBACK-END -->
+
+    <!-- Runs before React mounts (plain script, not type="module", so it
+         executes synchronously during head parsing). Two jobs:
+         1. Strip every node between the SEO-FALLBACK markers above — whatever
+            the server actually sent, edge-injected or the static default — so
+            <Seo /> hydrates into a clean <head> with nothing to duplicate
+            against. curl, scrapers and first paint already saw the server-sent
+            version; only the live DOM is cleared.
+         2. Expose the stripper for the crawler-only body blocks (#ssr-listing
+            / #ssr-listings) that the edge function injects after the React
+            root element. The edge function calls it from an inline script
+            placed immediately after that block, i.e. during parsing and before
+            the deferred module bundle runs, so React never mounts alongside it
+            and a human never sees the content twice. The DOMContentLoaded hook
+            is a belt-and-braces retry in case that inline call never ran. -->
+    <script>
+      (function () {
+        var inBlock = false, toRemove = [];
+        document.head.childNodes.forEach(function (node) {
+          if (node.nodeType === 8 && node.textContent.indexOf('SEO-FALLBACK-START') !== -1) { inBlock = true; return; }
+          if (node.nodeType === 8 && node.textContent.indexOf('SEO-FALLBACK-END') !== -1) { inBlock = false; return; }
+          if (inBlock) toRemove.push(node);
+        });
+        toRemove.forEach(function (node) { node.parentNode.removeChild(node); });
+
+        window.__hcStripSsr = function () {
+          ['ssr-listing', 'ssr-listings'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && el.parentNode) el.parentNode.removeChild(el);
+          });
+        };
+        document.addEventListener('DOMContentLoaded', window.__hcStripSsr);
+      })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
