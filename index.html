@@ -46,11 +46,15 @@
 
     <!-- Runs before React mounts (plain script, not type="module", so it
          executes synchronously during head parsing). Two jobs:
-         1. Strip every node between the SEO-FALLBACK markers above — whatever
-            the server actually sent, edge-injected or the static default — so
-            <Seo /> hydrates into a clean <head> with nothing to duplicate
-            against. curl, scrapers and first paint already saw the server-sent
-            version; only the live DOM is cleared.
+         1. Remove the edge function's JSON-LD (marked data-ssr) — and ONLY
+            that. <Seo /> appends its own #route-jsonld for the same route, and
+            two identical structured-data blocks in one document helps nobody.
+            The meta/title/canonical tags above are deliberately left alone:
+            <Seo /> upserts those by selector, so it overwrites them in place
+            and can never duplicate them. (Do not "clean" the whole fallback
+            block here — routes that render no <Seo /> of their own, such as
+            /agent/:slug, /faq, /terms and /privacy, would then hydrate into a
+            completely empty <head>.)
          2. Expose the stripper for the crawler-only body blocks (#ssr-listing
             / #ssr-listings) that the edge function injects after the React
             root element. The edge function calls it from an inline script
@@ -60,13 +64,8 @@
             is a belt-and-braces retry in case that inline call never ran. -->
     <script>
       (function () {
-        var inBlock = false, toRemove = [];
-        document.head.childNodes.forEach(function (node) {
-          if (node.nodeType === 8 && node.textContent.indexOf('SEO-FALLBACK-START') !== -1) { inBlock = true; return; }
-          if (node.nodeType === 8 && node.textContent.indexOf('SEO-FALLBACK-END') !== -1) { inBlock = false; return; }
-          if (inBlock) toRemove.push(node);
-        });
-        toRemove.forEach(function (node) { node.parentNode.removeChild(node); });
+        var ssrLd = document.head.querySelectorAll('script[type="application/ld+json"][data-ssr]');
+        for (var i = 0; i < ssrLd.length; i++) ssrLd[i].parentNode.removeChild(ssrLd[i]);
 
         window.__hcStripSsr = function () {
           ['ssr-listing', 'ssr-listings'].forEach(function (id) {

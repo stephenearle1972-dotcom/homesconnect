@@ -393,9 +393,17 @@ function buildHeadBlock(
     `<meta name="twitter:image" content="${esc(image)}" />`,
   );
   for (const ld of opts.jsonLd || []) {
+    // data-ssr marks this as the edge's copy. index.html's pre-React script
+    // removes exactly these before React mounts, because <Seo /> appends its
+    // own #route-jsonld for the same route and two identical RealEstateListing
+    // blocks in one document helps nobody. Every other tag above is left in
+    // place: <Seo /> upserts meta tags by selector, so it overwrites them
+    // rather than duplicating them, and routes that render no <Seo /> at all
+    // (/agent/:slug, /faq, /terms, /privacy, ...) keep the server-sent tags
+    // instead of hydrating into an empty <head>.
     // A literal "</" inside a JSON string would close the script tag early.
     lines.push(
-      `<script type="application/ld+json">${JSON.stringify(ld).replace(/<\//g, "<\\/")}</script>`,
+      `<script type="application/ld+json" data-ssr="1">${JSON.stringify(ld).replace(/<\//g, "<\\/")}</script>`,
     );
   }
   return lines.join("\n    ");
