@@ -16,6 +16,10 @@
     "/.netlify/*",
     "/sitemap.xml",
     "/robots.txt",
+    # Google Search Console ownership file. seo-meta already passes an
+    # unmatched path straight through, so this is belt-and-braces — but the
+    # file must reach Google byte-for-byte, so it is excluded explicitly.
+    "/google93dcc090bee549a9.html",
     "/og-image.png",
     "/assets/*",
     "/images/*",
