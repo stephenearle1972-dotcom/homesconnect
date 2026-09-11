@@ -1,0 +1,29 @@
+# HomesConnect
+> HomesConnect is a South African property marketplace where the search and the enquiry both happen on WhatsApp — browse homes for sale or to rent on the web, then message the seller or agent directly.
+
+## What this site offers
+- Browse property listings for sale and to rent, with photos, price, bedrooms, bathrooms and suburb
+- Filter by province, city, price, bedrooms and property type
+- Ask the HomesConnect WhatsApp bot for matches in plain language, with no app and no login
+- Enquire about a specific property on WhatsApp, straight to the agent or private seller
+- List your own property from R99 per month, with no commission — agents and private sellers both welcome
+- Look up a conveyancer or property attorney by province and region
+- Work out a bond repayment or what you can afford with the calculators
+
+## Key pages
+- Property listings: https://homesconnect.co.za/listings
+- AI property search: https://homesconnect.co.za/search
+- List your property: https://homesconnect.co.za/list-property
+- Conveyancers directory: https://homesconnect.co.za/conveyancers
+- Bond repayment calculator: https://homesconnect.co.za/calculators/bond-repayment
+- Bond affordability calculator: https://homesconnect.co.za/calculators/affordability
+
+Live search endpoint: https://vaalwaterconnect.co.za/mcp
+
+## Coverage
+Listings are currently concentrated in the Western Cape: Albertinia, Mossel Bay, Stellenbosch, George, Pacaltsdorp, Gouritsmond, Franschhoek, Yzerfontein, Hartenbos, Stilbaai, Durbanville and Pienaar Strand. Almost all are for sale; a small number are to let.
+
+## Contact
+WhatsApp: +27 76 795 9872  ·  Web: https://homesconnect.co.za
+
+Last updated: 2026-09-11

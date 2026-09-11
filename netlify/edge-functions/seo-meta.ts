@@ -452,8 +452,35 @@ function buildListingBody(l: Listing): string {
   return parts.join("\n      ");
 }
 
-function buildListingsBody(listings: ListingSummary[]): string {
-  if (!listings.length) return "";
+// The main heading and opening paragraph for / and /listings. Both pages
+// render an <h1> client-side (HomePage.tsx and ListingsPage.tsx), but that
+// only exists once React has run — so until this block was added, `curl
+// https://homesconnect.co.za/` returned a page with no main heading at all.
+// The words below are the same words the visible page shows, so the served
+// HTML and the rendered page say the same thing; the block is removed again
+// by __hcStripSsr before React mounts, leaving the client's own <h1> as the
+// only one in the live DOM.
+function listingsHeading(isHome: boolean): string[] {
+  if (!isHome) {
+    return [
+      `<h1>Property listings for sale and to rent across South Africa</h1>`,
+      `<p>Browse HomesConnect property listings. Filter homes for sale or to rent by province, city, price and bedrooms — then enquire on WhatsApp.</p>`,
+    ];
+  }
+  return [
+    `<h1>Find your next home via WhatsApp</h1>`,
+    `<p>South Africa's first WhatsApp-powered property search. Buyers message, get instant results, and connect directly with the seller. No app. No login. No friction.</p>`,
+    `<p>Browse homes to buy or to rent, list your own property from R99 per month with no commission, look up a conveyancer, or work out a bond repayment.</p>`,
+  ];
+}
+
+function buildListingsBody(listings: ListingSummary[], isHome: boolean): string {
+  // No listings (the /api/listings fetch failed, or the sheet is empty) still
+  // has to produce the heading — an empty return here is what left the
+  // homepage with no <h1> in the served HTML in the first place.
+  if (!listings.length) {
+    return [`<div id="ssr-listings">`, ...listingsHeading(isHome), `</div>`].join("\n      ");
+  }
   const items = listings.map((l) => {
     const locality = [localityOf(l), l.province].filter(Boolean).join(", ");
     const bits = [esc(l.priceDisplay), `${esc(l.bedrooms)} bed`, esc(l.propertyType), esc(locality)]
@@ -463,6 +490,7 @@ function buildListingsBody(listings: ListingSummary[]): string {
   });
   return [
     `<div id="ssr-listings">`,
+    ...listingsHeading(isHome),
     `<h2>All ${listings.length} properties listed on HomesConnect</h2>`,
     `<ul>`,
     ...items,
@@ -524,7 +552,7 @@ export default async (
     }
 
     if (pathname === "/" || pathname === "/listings") {
-      bodyBlock = buildListingsBody(await fetchAllListings(origin));
+      bodyBlock = buildListingsBody(await fetchAllListings(origin), pathname === "/");
     }
 
     const listingMatch = pathname.match(/^\/listing\/([^/]+)\/?$/);
