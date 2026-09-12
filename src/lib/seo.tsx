@@ -52,7 +52,13 @@ function canonicalFor(path: string): string {
 
 const JSONLD_ID = 'route-jsonld';
 
-export default function Seo({
+/**
+ * The whole of <Seo />, as a hook. Pages that early-return (a loading state, a
+ * "not found" branch, a multi-stage form) can't reliably render <Seo /> in every
+ * branch, so they call this once at the top of the component instead. <Seo />
+ * itself is a thin wrapper around it and stays the default for ordinary pages.
+ */
+export function useSeo({
   title,
   description,
   path,
@@ -94,7 +100,10 @@ export default function Seo({
       document.head.appendChild(s);
     }
   }, [title, description, path, image, type, noindex, ld]);
+}
 
+export default function Seo(props: SeoProps) {
+  useSeo(props);
   return null;
 }
 

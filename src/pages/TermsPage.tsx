@@ -2,7 +2,9 @@ import { LegalPage, Section, OperatorBlock } from '../components/LegalLayout';
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use">
+    <LegalPage title="Terms of Use"
+      seoTitle="Terms of Use | HomesConnect"
+      seoDescription="The terms governing use of the HomesConnect property advertising portal — what we are, what we are not, lister obligations, advertising fees and liability.">
       <OperatorBlock />
 
       <Section title="1. About these terms">

@@ -4,11 +4,18 @@ import { loadListings } from '../lib/loadListings';
 import type { Listing } from '../lib/types';
 import { NONBINDING_NOTICE } from '../lib/constants';
 import { formatRand as rand } from '../lib/format';
+import { useSeo } from '../lib/seo';
 
 type Stage = 'verify' | 'form' | 'review' | 'done';
 const ENTITY = [['individual', 'An individual'], ['company', 'A company'], ['trust', 'A trust'], ['other', 'Other']];
 
 export default function MakeOfferPage() {
+  useSeo({
+    title: 'Make an Offer | HomesConnect',
+    description: 'Submit an offer on a HomesConnect listing.',
+    noindex: true,
+  });
+
   const [params] = useSearchParams();
   const listingId = params.get('listing') || '';
   const [listing, setListing] = useState<Listing | null | undefined>(undefined);

@@ -41,6 +41,8 @@ interface RouteMeta {
   title: string;
   description: string;
   path: string;
+  /** Transactional routes that must never be indexed (see TRANSACTIONAL_ROUTES). */
+  noindex?: boolean;
 }
 
 interface ListingSummary {
@@ -87,9 +89,14 @@ interface AgentRow {
 // ListingsPage.tsx, SearchPage.tsx, ListPropertyPage.tsx,
 // ConveyancersPage.tsx and calculators/CalculatorsPage.tsx's SEO_BY_TAB.
 // Nothing here is invented; if a page's copy changes, change it here too.
-// Routes with no <Seo> of their own (/faq, /terms, /privacy, /disclaimer,
-// /cookies, /listing-success and the transactional routes) are absent on
-// purpose and fall through to index.html's untouched site-wide block.
+//
+// /faq, /terms, /privacy, /disclaimer, /cookies and /list-conveyancer used to
+// be absent here and fell through to index.html's site-wide block, which meant
+// six indexable pages all served the HOMEPAGE's <title> — six duplicate titles
+// in Google's eyes. They now carry their own, and each of those pages renders a
+// matching client-side <Seo> (via components/LegalLayout.tsx) so an in-app
+// navigation between two of them updates the title instead of leaving the
+// previous route's title standing.
 const STATIC_ROUTES: Record<string, RouteMeta> = {
   "/": {
     title: "HomesConnect — Buy, Rent and Sell Property on WhatsApp | South Africa",
@@ -129,11 +136,15 @@ const STATIC_ROUTES: Record<string, RouteMeta> = {
       "Work out your estimated monthly bond instalment. Enter the purchase price, deposit, interest rate and term for an instant South African bond repayment estimate.",
     path: "/calculators",
   },
+  // Identical page to /calculators above — same tab, same title, same copy. Its
+  // `path` is deliberately "/calculators", so it canonicalises to the hub
+  // instead of competing with it as a second self-canonical URL carrying the
+  // same title. CalculatorsPage.tsx computes the same canonical client-side.
   "/calculators/bond-repayment": {
     title: "Bond Repayment Calculator — Estimate Your Monthly Instalment | HomesConnect",
     description:
       "Work out your estimated monthly bond instalment. Enter the purchase price, deposit, interest rate and term for an instant South African bond repayment estimate.",
-    path: "/calculators/bond-repayment",
+    path: "/calculators",
   },
   "/calculators/affordability": {
     title: "Bond Affordability Calculator — What Can I Afford? | HomesConnect",
@@ -146,6 +157,75 @@ const STATIC_ROUTES: Record<string, RouteMeta> = {
     description:
       "Estimate the full upfront cash needed to buy a property in South Africa: SARS transfer duty, attorney fees, bond registration and Deeds Office fees.",
     path: "/calculators/cost-of-buying",
+  },
+  "/list-conveyancer": {
+    title: "List Your Conveyancing Firm — Free Directory Listing | HomesConnect",
+    description:
+      "Add your conveyancing firm to the HomesConnect directory. Listing is completely free — there is no payment at any step — and your firm appears once reviewed.",
+    path: "/list-conveyancer",
+  },
+  "/faq": {
+    title: "Frequently Asked Questions | HomesConnect",
+    description:
+      "How HomesConnect works for buyers, estate agents and private sellers: what we are, what we are not, what it costs, and how to get a listing or your details removed.",
+    path: "/faq",
+  },
+  "/terms": {
+    title: "Terms of Use | HomesConnect",
+    description:
+      "The terms governing use of the HomesConnect property advertising portal — what we are, what we are not, lister obligations, advertising fees and liability.",
+    path: "/terms",
+  },
+  "/privacy": {
+    title: "Privacy Notice — POPIA | HomesConnect",
+    description:
+      "How HomesConnect collects, uses and protects personal information under POPIA, what we share with listers, how long we keep it, and your rights.",
+    path: "/privacy",
+  },
+  "/disclaimer": {
+    title: "Disclaimer | HomesConnect",
+    description:
+      "HomesConnect is an advertising portal, not an estate agency. We do not verify listings, hold money, or give advice. Read the full disclaimer.",
+    path: "/disclaimer",
+  },
+  "/cookies": {
+    title: "Cookie Policy | HomesConnect",
+    description:
+      "What cookies HomesConnect uses, why we use them, which are set by third parties, and how to control or delete them in your browser.",
+    path: "/cookies",
+  },
+};
+
+// Transactional routes: a seller's own portal, an offer form, a consent
+// callback and a post-payment confirmation. They are deliberately absent from
+// netlify/functions/sitemap.mjs and must stay out of the index — but until now
+// they were also absent from STATIC_ROUTES, so each one served the HOMEPAGE's
+// <title>. They get their own title and an explicit noindex, and NO body block:
+// server-rendering a seller portal for crawlers would be exactly wrong.
+const TRANSACTIONAL_ROUTES: Record<string, RouteMeta> = {
+  "/make-offer": {
+    title: "Make an Offer | HomesConnect",
+    description: "Submit an offer on a HomesConnect listing.",
+    path: "/make-offer",
+    noindex: true,
+  },
+  "/seller": {
+    title: "Seller Portal | HomesConnect",
+    description: "Manage your HomesConnect listing and the offers you have received.",
+    path: "/seller",
+    noindex: true,
+  },
+  "/offer-consent": {
+    title: "Offer Consent | HomesConnect",
+    description: "Confirm your consent so your offer can be shared with the seller.",
+    path: "/offer-consent",
+    noindex: true,
+  },
+  "/listing-success": {
+    title: "Listing Submitted | HomesConnect",
+    description: "Your HomesConnect listing has been submitted and goes live within 48 hours.",
+    path: "/listing-success",
+    noindex: true,
   },
 };
 
@@ -371,7 +451,9 @@ function buildHeadBlock(
   const lines = [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
-    `<meta name="robots" content="index,follow" />`,
+    // Same wording src/lib/seo.tsx's useSeo() sets client-side, so the served
+    // and the hydrated head agree.
+    `<meta name="robots" content="${meta.noindex ? "noindex,nofollow" : "index,follow"}" />`,
     `<link rel="canonical" href="${esc(url)}" />`,
     `<meta property="og:site_name" content="HomesConnect" />`,
     `<meta property="og:type" content="${esc(type)}" />`,
@@ -499,6 +581,454 @@ function buildListingsBody(listings: ListingSummary[], isHome: boolean): string 
   ].join("\n      ");
 }
 
+// ---------------------------------------------------------------------------
+// The ordinary pages. Until this block existed, only /, /listings and
+// /listing/:id got a body. Measured on production: /conveyancers was 6.7 KB
+// with 9 readable words, no heading and no followable links — and it was not
+// alone, every other non-listing route was the same shell. A page with zero
+// outbound links strands any crawler that lands on it.
+//
+// Every h1, paragraph and list item below is copied from the page's own JSX in
+// src/pages/*.tsx — the same words a person sees once React has run. Per-route
+// `links` are that page's own cross-links; siteChrome() adds the Header and
+// Footer nav that every page renders, which is what gets a crawler onward.
+// ---------------------------------------------------------------------------
+
+// Header.tsx's nav plus Footer.tsx's Explore / Contact / Legal columns,
+// link for link. Site furniture a person sees on every page, not content
+// invented for crawlers.
+function siteChrome(): string[] {
+  return [
+    `<h2>Browse HomesConnect</h2>`,
+    `<ul>`,
+    `<li><a href="/">Home</a></li>`,
+    `<li><a href="/listings">Listings</a></li>`,
+    `<li><a href="/search">Search</a></li>`,
+    `<li><a href="/calculators">Calculators</a></li>`,
+    `<li><a href="/conveyancers">Conveyancers</a></li>`,
+    `<li><a href="/list-property">List Property</a></li>`,
+    `</ul>`,
+    `<h2>Legal</h2>`,
+    `<ul>`,
+    `<li><a href="/faq">FAQ</a></li>`,
+    `<li><a href="/terms">Terms of Use</a></li>`,
+    `<li><a href="/privacy">Privacy Notice</a></li>`,
+    `<li><a href="/disclaimer">Disclaimer</a></li>`,
+    `<li><a href="/cookies">Cookie Policy</a></li>`,
+    `</ul>`,
+    `<h2>Contact</h2>`,
+    `<p>HomesConnect is South Africa's first WhatsApp-powered property search. Buyers message, get instant results, and connect directly with the seller. No app. No login. No friction. WhatsApp 068 898 6081 or email hello@townconnect.co.za.</p>`,
+    `<p>&copy; 2026 TownConnect (Pty) Ltd t/a HomesConnect &middot; Reg 2026/106250/07. Powered by TownConnect technology.</p>`,
+  ];
+}
+
+interface StaticBody {
+  h1: string;
+  intro: string[];
+  sections?: { h2: string; paras?: string[]; items?: string[] }[];
+  links?: { href: string; label: string }[];
+}
+
+const STATIC_BODIES: Record<string, StaticBody> = {
+  "/search": {
+    h1: "Search Properties with AI",
+    intro: [
+      "Tell our assistant what you're looking for — area, price, bedrooms, features — and it'll search our live listings in real time.",
+      "Plain language works: \"3 bed house in Durban under R2.5M\" is a complete search. The assistant reads the same live listing data the website shows, so a result you are given is a property that is actually advertised right now.",
+      "There is no sign-up and no app. When something matches, you are handed straight to the estate agent or private seller advertising it, on WhatsApp.",
+    ],
+    links: [
+      { href: "/listings", label: "Or browse all listings yourself" },
+      { href: "/calculators", label: "Work out what you can afford first" },
+    ],
+  },
+  "/list-property": {
+    h1: "List Your Property on HomesConnect",
+    intro: [
+      "Fill in the details, choose a tier, and pay via PayFast. Your listing goes live on the website and the WhatsApp bot within 48 hours. Estate agents and private sellers are both welcome, and we never take commission on a sale.",
+    ],
+    sections: [
+      {
+        h2: "Listing tiers",
+        items: [
+          "Basic Listing — R99: 1 listing, 3 photos, bot visibility, web listing, lead notifications.",
+          "Enhanced Listing — R249: 1 listing, 10 photos, priority bot results, video and tour links, analytics, 1 featured slot per month.",
+        ],
+      },
+      {
+        h2: "Before you list",
+        paras: [
+          "This is a private listing platform. TownConnect does not act as an estate agent or property practitioner, does not negotiate, hold deposits, or charge commission on any sale. All negotiations and the sale itself are directly between the buyer and the seller. By listing, you confirm you are entitled to sell or let this property.",
+          "Listings and images are subject to review. You may upload only content you own or are authorised to use, depicting the actual property advertised. Inappropriate, explicit, unlawful, misleading or fraudulent content is prohibited. HomesConnect screens uploaded images automatically and may hold, remove, or refuse any listing at its discretion.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/listings", label: "See listings already on HomesConnect" },
+      { href: "/terms", label: "Terms of Use" },
+    ],
+  },
+  "/list-conveyancer": {
+    h1: "List Your Conveyancing Firm",
+    intro: [
+      "Add your firm to the HomesConnect conveyancer directory. Listing is completely free — there is no payment at any step.",
+      "Your listing will appear once reviewed, usually within 48 hours. The directory is a free public resource for buyers and sellers; HomesConnect does not recommend or endorse any firm and takes no referral fee from any listing.",
+      "You will be asked to confirm that you are a practising attorney or conveyancer entitled to perform conveyancing in South Africa, and that the details you supply are accurate.",
+    ],
+    sections: [
+      {
+        h2: "What we list",
+        items: [
+          "Firm name and contact attorney",
+          "Province where the firm is based, and the regions you serve",
+          "Physical address, phone, WhatsApp, email and website",
+          "LPC / practice number",
+          "Practice notes — areas of focus, languages, and anything else useful",
+          "Your firm's logo",
+        ],
+      },
+    ],
+    links: [
+      { href: "/conveyancers", label: "See the conveyancers directory" },
+      { href: "/faq", label: "Questions about the directory" },
+    ],
+  },
+  "/conveyancers": {
+    h1: "Conveyancing Attorneys",
+    intro: [
+      "A free public directory of conveyancers across South Africa. Find a firm by province or region and contact them directly.",
+      "Conveyancers — list your firm free and be among the first listed. The directory is new, so if no firm matches your search yet, it is worth checking back as it grows.",
+      "It is provided for convenience only. We do not recommend, endorse, or receive any referral fee from any firm listed. Choosing a conveyancer is entirely your decision, and the transfer itself is between you, the seller and the firm you appoint.",
+    ],
+    sections: [
+      {
+        h2: "What each entry shows",
+        items: [
+          "Firm name and the attorney to contact",
+          "Province and the regions the firm serves",
+          "Physical address, phone, WhatsApp and email",
+          "LPC / practice number",
+          "Practice notes — areas of focus and languages",
+        ],
+      },
+    ],
+    links: [
+      { href: "/list-conveyancer", label: "List your conveyancing firm free" },
+      { href: "/calculators/cost-of-buying", label: "Estimate your transfer and attorney costs" },
+    ],
+  },
+  "/calculators": {
+    h1: "Property Calculators",
+    intro: [
+      "Estimate your bond repayment, what you can afford, and the full upfront cash needed to buy — in seconds, no sign-up required.",
+      "Three free tools: Bond Repayment, Affordability and Cost of Buying. Rates applied as at 2026-07-27, prime lending rate 10.5%.",
+      "Important — these calculators provide estimates for general information only. They are not a quotation, an offer of credit, a pre-approval, or an affordability assessment as contemplated in the National Credit Act 34 of 2005. No financial or credit advice is given or intended. Interest rates, SARS transfer duty thresholds, attorney tariffs and Deeds Office fees change from time to time and the figures shown may not reflect current rates. Your actual bond, instalment and costs will be determined by your bank and your conveyancer.",
+    ],
+    links: [
+      { href: "/calculators/bond-repayment", label: "Bond Repayment calculator" },
+      { href: "/calculators/affordability", label: "Affordability calculator" },
+      { href: "/calculators/cost-of-buying", label: "Cost of Buying calculator" },
+    ],
+  },
+  "/calculators/bond-repayment": {
+    h1: "Bond Repayment Calculator",
+    intro: [
+      "Work out your estimated monthly bond instalment. Enter the purchase price, deposit, interest rate and term for an instant South African bond repayment estimate.",
+      "The prime lending rate used in this calculator is 10.5%, as at 2026-07-27. Banks typically price home loans at prime, or at a discount or premium to prime depending on your credit profile.",
+      "It shows the typical bank monthly admin fee as its own line, separately from your instalment — it is never folded silently into the number you see.",
+      "These figures are estimates for general information only, not a quotation or an offer of credit. Your actual bond and instalment will be determined by your bank.",
+    ],
+    links: [
+      { href: "/calculators/affordability", label: "What can I afford?" },
+      { href: "/calculators/cost-of-buying", label: "What cash do I need upfront?" },
+      { href: "/listings", label: "Browse properties in your price range" },
+    ],
+  },
+  "/calculators/affordability": {
+    h1: "Bond Affordability Calculator",
+    intro: [
+      "Estimate the maximum home loan and purchase price you could afford in South Africa, based on your income, monthly expenses and existing debt.",
+      "Banks generally apply two tests: your instalment as a share of gross income (roughly 30%), and your actual monthly surplus after expenses and debt. Whichever gives the lower amount usually sets your limit.",
+      "Transfer duty, attorney fees and Deeds Office fees are paid in cash and cannot normally be added to your bond. They come out of your deposit or other available cash, so budget for them separately.",
+      "These figures are estimates only and are not an affordability assessment under the National Credit Act. Your bank will make its own assessment.",
+    ],
+    links: [
+      { href: "/calculators/bond-repayment", label: "Bond Repayment calculator" },
+      { href: "/calculators/cost-of-buying", label: "Cost of Buying calculator" },
+      { href: "/listings", label: "Browse properties in your price range" },
+    ],
+  },
+  "/calculators/cost-of-buying": {
+    h1: "Cost of Buying a House Calculator",
+    intro: [
+      "Estimate the full upfront cash needed to buy a property in South Africa: SARS transfer duty, attorney fees, bond registration and Deeds Office fees.",
+      "On a R2 000 000 purchase, SARS transfer duty is R33 786. No transfer duty is payable on the portion of the price at or below R1 210 000.",
+      "Transfer costs are paid in cash, separately from your bond, and are due before or at registration — they cannot normally be added to the loan.",
+      "Attorney fees follow recommended guideline tariffs and individual firms may quote differently. Confirm all figures with your bank and your conveyancer before making any offer or financial commitment.",
+    ],
+    links: [
+      { href: "/conveyancers", label: "Find a conveyancer" },
+      { href: "/calculators/bond-repayment", label: "Bond Repayment calculator" },
+      { href: "/calculators/affordability", label: "Affordability calculator" },
+    ],
+  },
+  "/faq": {
+    h1: "Frequently Asked Questions",
+    intro: [
+      "How HomesConnect works for buyers, estate agents and private sellers. Last updated: June 2026.",
+    ],
+    sections: [
+      {
+        h2: "About HomesConnect",
+        items: [
+          "What is HomesConnect? HomesConnect is a property advertising portal. We display property listings from estate agents and private sellers across South Africa, and we help interested buyers connect directly with the person advertising the property. You can browse listings on our website or search using our WhatsApp assistant.",
+          "Is HomesConnect an estate agency? No. HomesConnect is not an estate agency and is not your estate agent. We do not market property on your behalf, negotiate, advise on price or terms, or represent any buyer or seller. We provide an advertising and connection service only.",
+          "Does HomesConnect sell property or handle the sale? No. We are an advertising platform. No sale, offer, or agreement happens on HomesConnect. Any transaction takes place between the buyer and the seller, and their chosen professionals, entirely outside HomesConnect.",
+          "Does HomesConnect hold any money or deposits? No. We never hold, receive, or handle any purchase money, deposit, or trust funds. The only payments we receive are advertising fees from listers.",
+        ],
+      },
+      {
+        h2: "For buyers",
+        items: [
+          "How do I find a property? Browse listings on the website, or message our WhatsApp assistant and describe what you are looking for.",
+          "How do I contact the seller or agent? Each listing lets you connect with the lister directly, through the website or the WhatsApp assistant. You then deal with the estate agent or private seller directly.",
+          "Does it cost me anything as a buyer? No. Browsing listings and connecting with listers is free for buyers.",
+          "Is the information on a listing guaranteed? No. Listings are advertisements supplied by the agent or private seller who placed them. Always verify the details directly with the lister before making any decision.",
+          "What happens to my information when I enquire? Your contact details and your enquiry are shared with the relevant lister so they can respond to you, and are processed in line with our Privacy Notice.",
+        ],
+      },
+      {
+        h2: "For agents and private sellers",
+        items: [
+          "Who can advertise on HomesConnect? Registered estate agents and private sellers advertising their own property, subject to our Terms of Use.",
+          "What does HomesConnect do for me? We advertise your listing on our website and through our WhatsApp assistant, and send interested buyers directly to you. We are a connection channel, not an agent.",
+          "Do you take commission? No. We charge a flat advertising fee. We never take commission on a property sale.",
+          "Am I responsible for my listing's accuracy? Yes. You are responsible for ensuring your listing is accurate, lawful, and that you are entitled to advertise the property.",
+        ],
+      },
+      {
+        h2: "Conveyancers directory, privacy and removal",
+        items: [
+          "What is the conveyancers directory? A free directory of conveyancing attorneys, provided for convenience only. We do not recommend, endorse, or receive any referral fee from any firm listed.",
+          "How do I get my listing or my personal information removed? Contact us at hello@townconnect.co.za and we will action removal requests promptly, in line with POPIA.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/privacy", label: "Privacy Notice" },
+      { href: "/terms", label: "Terms of Use" },
+    ],
+  },
+  "/terms": {
+    h1: "Terms of Use",
+    intro: [
+      "Last updated: June 2026.",
+      "HomesConnect is operated by TownConnect (Pty) Ltd (Registration number 2026/106250/07), a company incorporated in South Africa.",
+      "HomesConnect is a property advertising portal. We are not an estate agency, do not act as an estate agent or property practitioner, and are not a party to any dealing or transaction between a buyer and a lister. We do not hold or handle any purchase money, deposit, or trust funds.",
+      "Listings are advertisements supplied by estate agents and private sellers, who are responsible for their accuracy and lawfulness. We charge a flat advertising fee and never take commission on a sale. These terms are governed by South African law.",
+    ],
+    sections: [
+      {
+        h2: "What these terms cover",
+        items: [
+          "1. About these terms",
+          "2. What HomesConnect is",
+          "3. What HomesConnect is not",
+          "4. No money held",
+          "5. Listings are advertisements",
+          "6. Connecting with listers",
+          "7. Lister obligations",
+          "8. Advertising fees",
+          "9. Conveyancers directory",
+          "10. Intellectual property",
+          "11. Limitation of liability",
+          "12. Indemnity",
+          "13. Changes",
+          "14. Governing law",
+          "15. Contact",
+        ],
+      },
+    ],
+    links: [
+      { href: "/privacy", label: "Privacy Notice" },
+      { href: "/disclaimer", label: "Disclaimer" },
+    ],
+  },
+  "/privacy": {
+    h1: "Privacy Notice",
+    intro: [
+      "Last updated: June 2026. We do not sell your personal information.",
+      "HomesConnect is operated by TownConnect (Pty) Ltd (Registration number 2026/106250/07). Information Officer: Stephen Phillip Earle. Email hello@townconnect.co.za, telephone 068 898 6081.",
+      "This Privacy Notice explains how HomesConnect collects, uses, and protects personal information in line with the Protection of Personal Information Act 4 of 2013 (POPIA).",
+      "From buyers we collect name, contact details and the content of your enquiry or WhatsApp message. From listers we collect name, contact details and the listing information you supply for advertising. Automatically we collect basic usage and analytics data, such as pages viewed and searches made.",
+      "We process it to display listings and operate the advertising portal, to connect interested buyers with the relevant lister by sharing the enquiry and contact details with that lister, to respond to you and provide support, to improve the Platform, and to comply with the law.",
+      "You have the right to access, correct and delete your personal information, to object to processing, and to complain to the Information Regulator of South Africa.",
+    ],
+    sections: [
+      {
+        h2: "What this notice covers",
+        items: [
+          "1. Introduction",
+          "2. Information we collect",
+          "3. Why we process it",
+          "4. Who we share it with",
+          "5. WhatsApp assistant",
+          "6. Storage and security",
+          "7. Retention",
+          "8. Your rights",
+          "9. Complaints to the Regulator",
+          "10. Changes",
+        ],
+      },
+    ],
+    links: [
+      { href: "/terms", label: "Terms of Use" },
+      { href: "/cookies", label: "Cookie Policy" },
+    ],
+  },
+  "/disclaimer": {
+    h1: "Disclaimer",
+    intro: ["Last updated: June 2026."],
+    sections: [
+      {
+        h2: "1. Advertising portal only",
+        paras: [
+          "HomesConnect is a property advertising portal. We are not an estate agency, do not act as an estate agent or property practitioner, and are not a party to any dealing or transaction between a buyer and a lister.",
+        ],
+      },
+      {
+        h2: "2. No warranty on listings",
+        paras: [
+          "Listings are advertisements supplied by estate agents and private sellers. They are responsible for their accuracy. We do not verify listings and give no warranty, express or implied, as to the accuracy, completeness, lawfulness, or availability of any listing or property. Always verify details directly with the lister.",
+        ],
+      },
+      {
+        h2: "3. No money held",
+        paras: ["We do not hold or handle any purchase money, deposit, or trust funds."],
+      },
+      {
+        h2: "4. No advice",
+        paras: [
+          "Nothing on the Platform constitutes legal, financial, property, or professional advice. Obtain your own independent advice before making any decision.",
+        ],
+      },
+      {
+        h2: "5. Third parties",
+        paras: [
+          "Any directory of conveyancers or other professionals, and any third-party links, are provided for convenience only and do not amount to a recommendation or endorsement.",
+        ],
+      },
+      {
+        h2: "6. Limitation",
+        paras: [
+          "To the extent permitted by law, we are not liable for any loss or damage arising from use of the Platform or reliance on any listing. This disclaimer should be read with our Terms of Use.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/terms", label: "Terms of Use" },
+      { href: "/faq", label: "Frequently Asked Questions" },
+    ],
+  },
+  "/cookies": {
+    h1: "Cookie Policy",
+    intro: ["Last updated: June 2026."],
+    sections: [
+      {
+        h2: "1. What cookies are",
+        paras: [
+          "Cookies are small files placed on your device that help a website work and help us understand how it is used.",
+        ],
+      },
+      {
+        h2: "2. How we use them",
+        paras: [
+          "We use cookies and similar technologies for essential site functioning and for basic analytics — to understand which listings and searches are popular, so we can improve the Platform. We do not use cookies to sell your data.",
+        ],
+      },
+      {
+        h2: "3. Third parties",
+        paras: [
+          "Some cookies may be set by third-party providers we use to run and host the Platform.",
+        ],
+      },
+      {
+        h2: "4. Managing cookies",
+        paras: [
+          "You can control or delete cookies through your browser settings. Disabling some cookies may affect how the Platform works.",
+        ],
+      },
+      {
+        h2: "5. More information",
+        paras: [
+          "For how we handle personal information generally, see our Privacy Notice.",
+        ],
+      },
+    ],
+    links: [
+      { href: "/privacy", label: "Privacy Notice" },
+      { href: "/terms", label: "Terms of Use" },
+    ],
+  },
+};
+
+function renderStaticBody(body: StaticBody): string {
+  const parts = [`<div id="ssr-static">`, `<h1>${esc(body.h1)}</h1>`];
+  for (const p of body.intro) parts.push(`<p>${esc(p)}</p>`);
+
+  for (const section of body.sections || []) {
+    parts.push(`<h2>${esc(section.h2)}</h2>`);
+    for (const p of section.paras || []) parts.push(`<p>${esc(p)}</p>`);
+    if (section.items && section.items.length) {
+      parts.push(`<ul>`, ...section.items.map((i) => `<li>${esc(i)}</li>`), `</ul>`);
+    }
+  }
+
+  if (body.links && body.links.length) {
+    parts.push(`<ul>`);
+    for (const l of body.links) {
+      parts.push(`<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`);
+    }
+    parts.push(`</ul>`);
+  }
+
+  parts.push(...siteChrome());
+  parts.push(`</div>`);
+  return parts.join("\n      ");
+}
+
+// CollectionPage + ItemList for /listings — the same gap CarsConnect's
+// /used-cars had. The page carried only index.html's site-wide Organization and
+// WebSite graph, so nothing said that /listings is itself a list of properties.
+//
+// ListItem carries position + url ONLY: Google's documented "summary page"
+// form, where the list names its members and each member's own page carries the
+// detail — which here is the RealEstateListing schema buildListingJsonLd()
+// already emits on /listing/:id. The titles it would otherwise repeat are in
+// the visible body block directly above it.
+function buildCollectionJsonLd(listings: ListingSummary[]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Property listings",
+    description:
+      "Houses and apartments for sale and to rent across South Africa, listed on HomesConnect.",
+    url: `${SITE_URL}/listings`,
+    isPartOf: { "@type": "WebSite", name: "HomesConnect", url: SITE_URL },
+    mainEntity: {
+      "@type": "ItemList",
+      name: "Properties listed on HomesConnect",
+      numberOfItems: listings.length,
+      itemListOrder: "https://schema.org/ItemListUnordered",
+      itemListElement: listings.map((l, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${SITE_URL}/listing/${encodeURIComponent(l.id)}`,
+      })),
+    },
+  };
+}
+
 // Replaces everything between the two SEO-FALLBACK markers with `headBlock`,
 // keeping the markers themselves. Returns null when the markers aren't found
 // (index.html changed shape) — the caller must then leave the response alone,
@@ -540,7 +1070,8 @@ export default async (
 
     const { pathname, origin } = new URL(request.url);
 
-    let meta: RouteMeta | null = STATIC_ROUTES[pathname] || null;
+    let meta: RouteMeta | null =
+      STATIC_ROUTES[pathname] || TRANSACTIONAL_ROUTES[pathname] || null;
     let image: string | undefined;
     let type = "website";
     let jsonLd: Record<string, unknown>[] = [];
@@ -552,7 +1083,20 @@ export default async (
     }
 
     if (pathname === "/" || pathname === "/listings") {
-      bodyBlock = buildListingsBody(await fetchAllListings(origin), pathname === "/");
+      const listings = await fetchAllListings(origin);
+      bodyBlock = buildListingsBody(listings, pathname === "/");
+      // Schema for the listings index as a whole. The homepage keeps
+      // index.html's site-wide Organization/WebSite graph and is not itself a
+      // collection page, so this is /listings only.
+      if (pathname === "/listings" && listings.length) {
+        jsonLd = [buildCollectionJsonLd(listings)];
+      }
+    }
+
+    // Every other static route: the same treatment / and /listings already had.
+    // TRANSACTIONAL_ROUTES deliberately get no body — head meta and noindex only.
+    if (!bodyBlock && STATIC_BODIES[pathname]) {
+      bodyBlock = renderStaticBody(STATIC_BODIES[pathname]);
     }
 
     const listingMatch = pathname.match(/^\/listing\/([^/]+)\/?$/);

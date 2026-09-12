@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PROVINCES, CONVEYANCER_DISCLAIMER } from '../lib/constants';
+import { useSeo } from '../lib/seo';
 
 const CLOUDINARY_CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'dkn6tnxao';
 const CLOUDINARY_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'homesconnect_listings';
@@ -34,6 +35,11 @@ const INITIAL: FormState = {
 };
 
 export default function ListConveyancerPage() {
+  useSeo({
+    title: 'List Your Conveyancing Firm — Free Directory Listing | HomesConnect',
+    description: 'Add your conveyancing firm to the HomesConnect directory. Listing is completely free — there is no payment at any step — and your firm appears once reviewed.',
+  });
+
   const [form, setForm] = useState<FormState>(INITIAL);
   const [regions, setRegions] = useState<string[]>([]);
   const [logo, setLogo] = useState('');

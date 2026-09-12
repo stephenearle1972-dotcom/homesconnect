@@ -68,7 +68,7 @@
         for (var i = 0; i < ssrLd.length; i++) ssrLd[i].parentNode.removeChild(ssrLd[i]);
 
         window.__hcStripSsr = function () {
-          ['ssr-listing', 'ssr-listings'].forEach(function (id) {
+          ['ssr-listing', 'ssr-listings', 'ssr-static'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el && el.parentNode) el.parentNode.removeChild(el);
           });

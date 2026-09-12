@@ -2,7 +2,9 @@ import { LegalPage, Section, OperatorBlock } from '../components/LegalLayout';
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Notice">
+    <LegalPage title="Privacy Notice"
+      seoTitle="Privacy Notice — POPIA | HomesConnect"
+      seoDescription="How HomesConnect collects, uses and protects personal information under POPIA, what we share with listers, how long we keep it, and your rights.">
       <OperatorBlock />
 
       <Section title="1. Introduction">

@@ -1,12 +1,19 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { trackEvent } from '../lib/analytics';
+import { useSeo } from '../lib/seo';
 
 // payment_return fires on any visit to this URL, not only a genuine return
 // from PayFast — the `ref` param survives a bookmark/back-button revisit
 // too. ITN is the only real source of truth (see netlify/functions/
 // list-property.js / payfast-itn); same known limitation as CarsConnect.
 export default function ListingSuccessPage() {
+  useSeo({
+    title: 'Listing Submitted | HomesConnect',
+    description: 'Your HomesConnect listing has been submitted and goes live within 48 hours.',
+    noindex: true,
+  });
+
   const [params] = useSearchParams();
   const ref = params.get('ref') || params.get('m_payment_id') || '';
 

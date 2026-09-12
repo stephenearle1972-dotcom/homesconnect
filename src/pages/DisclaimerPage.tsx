@@ -3,7 +3,9 @@ import { LegalPage, Section } from '../components/LegalLayout';
 
 export default function DisclaimerPage() {
   return (
-    <LegalPage title="Disclaimer">
+    <LegalPage title="Disclaimer"
+      seoTitle="Disclaimer | HomesConnect"
+      seoDescription="HomesConnect is an advertising portal, not an estate agency. We do not verify listings, hold money, or give advice. Read the full disclaimer.">
       <Section title="1. Advertising portal only">
         HomesConnect is a property advertising portal. We are not an estate agency, do not act as an estate agent or property practitioner, and are not a party to any dealing or transaction between a buyer and a lister.
       </Section>

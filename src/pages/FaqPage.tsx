@@ -12,7 +12,9 @@ function QA({ q, children }: { q: string; children: React.ReactNode }) {
 
 export default function FaqPage() {
   return (
-    <LegalPage title="Frequently Asked Questions">
+    <LegalPage title="Frequently Asked Questions"
+      seoTitle="Frequently Asked Questions | HomesConnect"
+      seoDescription="How HomesConnect works for buyers, estate agents and private sellers: what we are, what we are not, what it costs, and how to get a listing or your details removed.">
       <Section title="About HomesConnect">
         <QA q="What is HomesConnect?">
           HomesConnect is a property advertising portal. We display property listings from estate agents and private sellers across South Africa, and we help interested buyers connect directly with the person advertising the property. You can browse listings on our website or search using our WhatsApp assistant.

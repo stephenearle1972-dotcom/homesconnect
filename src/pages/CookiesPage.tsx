@@ -3,7 +3,9 @@ import { LegalPage, Section } from '../components/LegalLayout';
 
 export default function CookiesPage() {
   return (
-    <LegalPage title="Cookie Policy">
+    <LegalPage title="Cookie Policy"
+      seoTitle="Cookie Policy | HomesConnect"
+      seoDescription="What cookies HomesConnect uses, why we use them, which are set by third parties, and how to control or delete them in your browser.">
       <Section title="1. What cookies are">
         Cookies are small files placed on your device that help a website work and help us understand how it is used.
       </Section>

@@ -78,7 +78,12 @@ export default function CalculatorsPage() {
   const navigate = useNavigate();
   const activeId = useMemo(() => tabIdFromPath(location.pathname), [location.pathname]);
   const meta = SEO_BY_TAB[activeId];
-  const path = location.pathname === '/calculators' ? '/calculators' : `/calculators/${activeId}`;
+  // /calculators and /calculators/bond-repayment render the identical page —
+  // the hub defaults to the bond-repayment tab — so they must not compete as
+  // two self-canonical URLs with the same title. The bond tab canonicalises to
+  // the hub; the other two tabs canonicalise to themselves. Kept in step with
+  // STATIC_ROUTES in netlify/edge-functions/seo-meta.ts.
+  const path = activeId === 'bond-repayment' ? '/calculators' : `/calculators/${activeId}`;
 
   const jsonLd = useMemo(
     () => [

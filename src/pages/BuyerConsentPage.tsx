@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { NONBINDING_NOTICE, FRAUD_NOTICE } from '../lib/constants';
+import { useSeo } from '../lib/seo';
 
 export default function BuyerConsentPage() {
+  useSeo({
+    title: 'Offer Consent | HomesConnect',
+    description: 'Confirm your consent so your offer can be shared with the seller.',
+    noindex: true,
+  });
+
   const [params] = useSearchParams();
   const offer = params.get('offer') || '';
   const t = params.get('t') || '';

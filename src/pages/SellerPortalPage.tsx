@@ -5,6 +5,7 @@ import { loadConveyancers, type Conveyancer } from '../lib/conveyancers';
 import type { Listing } from '../lib/types';
 import { NONBINDING_NOTICE, FRAUD_NOTICE, COMPANY, ADDON, maoAllowed } from '../lib/constants';
 import { formatRand as rand } from '../lib/format';
+import { useSeo } from '../lib/seo';
 
 async function api(path: string, body: any) {
   const res = await fetch(`/.netlify/functions/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -17,6 +18,12 @@ function payfastRedirect(url: string, fields: Record<string, string>) {
 }
 
 export default function SellerPortalPage() {
+  useSeo({
+    title: 'Seller Portal | HomesConnect',
+    description: 'Manage your HomesConnect listing and the offers you have received.',
+    noindex: true,
+  });
+
   const [params] = useSearchParams();
   const listingId = params.get('listing') || '';
   const token = params.get('token') || '';
