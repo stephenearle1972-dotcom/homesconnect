@@ -30,6 +30,12 @@
 // CACHE_TTL_MS, so a warm isolate isn't refetching on every request.
 
 const SITE_URL = "https://homesconnect.co.za";
+
+// The date this site's own pages last changed, as a literal. Deliberately NOT
+// derived from the build or the clock: a site whose every page claims to have
+// changed this morning is worse than one with no dates at all. Update it when
+// the page content actually changes.
+const CONTENT_UPDATED = "2026-09-13";
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -419,6 +425,11 @@ function buildListingJsonLd(l: Listing): Record<string, unknown> {
     description: (l.description || `${l.title} in ${locality}, ${l.province}.`).slice(0, 300),
     image: images.length ? images : undefined,
     datePosted: l.dateListed || undefined,
+    // The real date this listing was published, from the sheet's date_listed
+    // column. There is no per-listing "updated" value in the data, so there is
+    // no honest dateModified to give — and inventing one is the thing our own
+    // scanner exists to criticise.
+    datePublished: l.dateListed || undefined,
     ...(l.price
       ? {
           offers: {
@@ -1014,6 +1025,7 @@ function buildCollectionJsonLd(listings: ListingSummary[]): Record<string, unkno
     description:
       "Houses and apartments for sale and to rent across South Africa, listed on HomesConnect.",
     url: `${SITE_URL}/listings`,
+    dateModified: CONTENT_UPDATED,
     isPartOf: { "@type": "WebSite", name: "HomesConnect", url: SITE_URL },
     mainEntity: {
       "@type": "ItemList",

@@ -140,6 +140,7 @@ export function listingJsonLd(l: Listing): object {
     description: (l.description || `${l.title} in ${locality}, ${l.province}.`).slice(0, 300),
     image: images.length ? images : undefined,
     datePosted: l.dateListed || undefined,
+    datePublished: l.dateListed || undefined,
     ...(l.price
       ? {
           offers: {
