@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const CREDS_PATH = 'F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync(CREDS_PATH, 'utf8');
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID;
 const PRIVATE_ID = process.env.HOMESCONNECT_PRIVATE_SHEET_ID || SHEET_ID; // Offers/MaoListings live here

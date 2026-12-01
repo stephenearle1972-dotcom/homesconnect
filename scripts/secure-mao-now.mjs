@@ -4,7 +4,7 @@
 // listing's add-on so no buyer PII can be written to the exposed location.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-const CREDS_PATH = 'F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID || '1SMlKNPToUnmh0VzxJmcjti6DPsUML1K7xk4PqvOMKmU';
 const LISTINGS_TAB = 'HomesConnect Listings';
 const creds = JSON.parse(fs.readFileSync(CREDS_PATH, 'utf8'));

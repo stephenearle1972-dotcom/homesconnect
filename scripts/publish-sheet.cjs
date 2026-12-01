@@ -5,7 +5,7 @@ const path = require('path');
 const GA = require(path.join('C:/Users/Admin/Desktop/vaalwaterconnect/node_modules', 'googleapis'));
 const { google } = GA;
 
-const CREDS_PATH = 'F:/My Drive/TOWN CONNECT/google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 const SHEET_ID = '1SMlKNPToUnmh0VzxJmcjti6DPsUML1K7xk4PqvOMKmU';
 
 (async () => {

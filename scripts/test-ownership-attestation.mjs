@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync('F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json', 'utf8');
+process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync((process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json'), 'utf8');
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID;
 let failures = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}: ${m}`); if (!c) failures++; };

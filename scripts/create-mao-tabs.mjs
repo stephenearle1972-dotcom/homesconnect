@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const CREDS_PATH = 'F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID || '1SMlKNPToUnmh0VzxJmcjti6DPsUML1K7xk4PqvOMKmU';
 const LISTINGS_TAB = 'HomesConnect Listings';
 const NEW_LISTING_COLS = ['make_an_offer_enabled', 'make_an_offer_enabled_at', 'make_an_offer_disclosure', 'make_an_offer_token'];
