@@ -5,7 +5,7 @@
 // (that column already exists and is filled manually).
 //
 // Usage (PowerShell):
-//   $env:GOOGLE_SHEETS_CREDENTIALS = Get-Content "F:\My Drive\TOWN CONNECT\google-sheets-credentials.json.json" -Raw
+//   $env:GOOGLE_SHEETS_CREDENTIALS = Get-Content (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json') -Raw
 //   node scripts/assign-agent-ids.mjs            # dry run (prints plan, writes nothing)
 //   node scripts/assign-agent-ids.mjs --write    # actually write the column
 //

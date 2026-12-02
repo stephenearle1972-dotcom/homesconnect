@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const CREDS_PATH = 'F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID || '1SMlKNPToUnmh0VzxJmcjti6DPsUML1K7xk4PqvOMKmU';
 const TAB = 'Conveyancers';
 const HEADERS = ['id','firm_name','contact_name','regions_served','physical_address','suburb','city','province','phone','whatsapp','email','website','practice_notes','logo_url','lpc_number','confirmation_accepted','status','date_listed'];

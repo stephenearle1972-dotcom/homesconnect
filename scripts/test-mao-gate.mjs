@@ -4,7 +4,7 @@
 process.env.MAO_PUBLIC_ENABLED = 'false';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync('F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json', 'utf8');
+process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync((process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json'), 'utf8');
 const PUB = process.env.HOMESCONNECT_SHEET_ID;
 const PASS = process.env.PAYFAST_PASSPHRASE || ''; const MID = process.env.PAYFAST_MERCHANT_ID;
 const LT = 'HomesConnect Listings';

@@ -25,7 +25,7 @@ process.env.PAYFAST_SANDBOX_MERCHANT_ID = process.env.PAYFAST_SANDBOX_MERCHANT_I
 process.env.PAYFAST_SANDBOX_MERCHANT_KEY = process.env.PAYFAST_SANDBOX_MERCHANT_KEY || '46f0cd694581a';
 // PAYFAST_SANDBOX_PASSPHRASE left unset => no passphrase appended (public test merchant has none).
 
-const CREDS_PATH = 'F:\\My Drive\\TOWN CONNECT\\google-sheets-credentials.json.json';
+const CREDS_PATH = (process.env.GOOGLE_SA_FILE || 'C:/Users/steph/code/.secrets/google-sheets-credentials.json');
 process.env.GOOGLE_SHEETS_CREDENTIALS = fs.readFileSync(CREDS_PATH, 'utf8');
 
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID;
