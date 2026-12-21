@@ -20,6 +20,8 @@
     # unmatched path straight through, so this is belt-and-braces — but the
     # file must reach Google byte-for-byte, so it is excluded explicitly.
     "/google93dcc090bee549a9.html",
+    # Partner short links go straight to the partner function.
+    "/p/*",
     "/og-image.png",
     "/assets/*",
     "/images/*",
@@ -41,6 +43,14 @@
   ]
 
 # API → Netlify Functions. MUST come before the SPA catch-all.
+# Partner short links: /p/<code> -> partner function (logs, then 302s to
+# the agent listing form with ?partner=<code>). Before the SPA catchall.
+[[redirects]]
+  from = "/p/:code"
+  to = "/.netlify/functions/partner?code=:code"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/api/listings"
   to = "/.netlify/functions/listings"
