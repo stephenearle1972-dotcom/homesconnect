@@ -8,6 +8,8 @@
 import { appendRow as sheetsAppendRow, appendRowToTab } from './_lib/sheets.js';
 import { PAYFAST, signParams, siteBaseUrl } from './_lib/payfast.js';
 import { moderateImages } from './_lib/vision.js';
+import { cleanPartnerCode } from './_lib/partner.js';
+import { logHcEvent } from './_lib/hcEvents.js';
 
 const SHEET_ID = process.env.HOMESCONNECT_SHEET_ID;
 // Deploy-context data isolation: when HOMESCONNECT_LISTINGS_TAB is set (sandbox /
@@ -205,6 +207,24 @@ export const handler = async (event) => {
   } catch (err) {
     console.error('[list-property] Sheet append failed:', err.message);
     return bad(500, { error: 'Could not save listing. Please try again.' });
+  }
+
+  // 2b. Partner referral (from a /p/<code> link). Logged to the private
+  // analytics events tab, NOT the listings sheet (that one is public), so
+  // the listing id ties the referral to the payment. Best-effort.
+  const partner = cleanPartnerCode(body.partner);
+  if (partner) {
+    await logHcEvent({
+      event_type: 'partner_referral',
+      channel: 'web',
+      listing_ref: id,
+      meta: {
+        partner,
+        seller_type: body.seller_type === 'private' ? 'private' : 'agent',
+        tier: body.tier,
+        context: process.env.CONTEXT || '',
+      },
+    });
   }
 
   // 3. Build PayFast params + signature

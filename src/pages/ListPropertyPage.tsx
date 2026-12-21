@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Seo from '../lib/seo';
 import { trackEvent } from '../lib/analytics';
+import { capturePartner, partnerAgencyWhatsAppUrl, PARTNER_NAMES } from '../lib/partner';
 
 const CLOUDINARY_CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'dkn6tnxao';
 const CLOUDINARY_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'homesconnect_listings';
@@ -83,6 +84,9 @@ const INITIAL: FormState = {
 
 export default function ListPropertyPage() {
   const [params, setParams] = useSearchParams();
+  // Partner referral code from a /p/<code> link, kept on this phone.
+  const [partner] = useState(() => capturePartner(window.location.search));
+  const partnerName = partner ? PARTNER_NAMES[partner] : '';
   const cancelled = params.get('cancelled') === 'true';
   const initialSeller: Seller = params.get('seller') === 'private' ? 'private' : 'agent';
   // Sanitize the tier param: old `?tier=agency` links (the retired R999 tier) and any
@@ -256,6 +260,7 @@ export default function ListPropertyPage() {
           fidelity_fund: isPrivate ? '' : form.fidelity_fund,
           disclaimer_accepted: isPrivate ? disclaimerOk : undefined,
           ownership_attested: isPrivate ? ownershipOk : undefined,
+          partner: partner || undefined,
         }),
       });
       const data = await res.json();
@@ -301,6 +306,18 @@ export default function ListPropertyPage() {
         Fill in the details below, choose a tier, and pay via PayFast. Your listing
         goes live on the website and WhatsApp bot within 48 hours.
       </p>
+
+      {partner && (
+        <div className="mt-6 rounded-2xl p-5 border border-teal-bright/40 bg-teal-bright/10 text-soft">
+          {partnerName
+            ? <>You were referred by {partnerName}, an independent HomesConnect partner.</>
+            : <>You were referred by a HomesConnect partner (code {partner.toUpperCase()}).</>}
+          {' '}List below, or{' '}
+          <a href={partnerAgencyWhatsAppUrl(partner)} target="_blank" rel="noreferrer" className="text-teal-bright underline">
+            talk to us on WhatsApp first
+          </a>.
+        </div>
+      )}
 
       {/* Seller-type chooser */}
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
