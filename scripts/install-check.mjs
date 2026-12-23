@@ -138,12 +138,12 @@ async function desktop() {
   console.log('\n== Computer (Chrome)');
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1366, height: 860 } })).newPage();
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/', { waitUntil: 'load' });
   await page.waitForTimeout(3600);
   check(await page.locator('link[rel="manifest"]').count() === 0, 'computer: website unchanged (no manifest on Home)');
   check(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length === 0), 'computer: no service worker');
   check(!(await page.getByTestId('install-banner').isVisible()), 'computer: no install banner');
-  await page.goto(BASE + '/app', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/app', { waitUntil: 'load' });
   await page.getByTestId('app-qr').waitFor();
   check(await page.getByTestId('app-qr').evaluate(img => img.complete && img.naturalWidth > 0), '/app on a computer: QR code to scan');
   await shot(page, 'app-page-desktop');
