@@ -22,6 +22,8 @@ import TermsPage from './pages/TermsPage';
 import DisclaimerPage from './pages/DisclaimerPage';
 import CookiesPage from './pages/CookiesPage';
 import CalculatorsPage from './pages/calculators/CalculatorsPage';
+import GetAppPage from './pages/GetAppPage';
+import InstallBanner from './components/app/InstallBanner';
 
 export default function App() {
   const location = useLocation();
@@ -36,6 +38,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-grad-dark">
       <Header />
       <main className="flex-1">
+        {location.pathname === '/' && <InstallBanner />}
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/listings" element={<ListingsPage />} />
@@ -58,10 +61,12 @@ export default function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/disclaimer" element={<DisclaimerPage />} />
           <Route path="/cookies" element={<CookiesPage />} />
+          <Route path="/app" element={<GetAppPage />} />
         </Routes>
       </main>
       <Footer />
-      <ChatWidget />
+      {/* Not on /app: the bubble would cover the install steps. */}
+      {location.pathname !== '/app' && <ChatWidget />}
     </div>
   );
 }

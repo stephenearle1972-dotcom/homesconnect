@@ -19,6 +19,7 @@ export default function Footer() {
             <li><a href="/#how-it-works" className="text-soft hover:text-white">How It Works</a></li>
             <li><Link to="/listings" className="text-soft hover:text-white">Listings</Link></li>
             <li><Link to="/calculators" className="text-soft hover:text-white">Calculators</Link></li>
+            <li><Link to="/app" className="text-soft hover:text-white">Get the app</Link></li>
             <li><a href="/#pricing" className="text-soft hover:text-white">Pricing</a></li>
             <li><a href={`mailto:${SUPPORT_EMAIL}`} className="text-soft hover:text-white">Contact</a></li>
           </ul>
