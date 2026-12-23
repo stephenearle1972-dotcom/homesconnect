@@ -1,0 +1,72 @@
+/* HomesConnect phone app (v1, 23 December 2026). Same structure as the
+   CarsConnect app (carsconnect/src/app/app.css), in HomesConnect's colours:
+   the website's dark green, gold and teal. Loaded only with the app frame and
+   scoped under .hc-app, so the desktop website is untouched. */
+.hc-app {
+  --page: #0d1b12;
+  --card: #15261c;
+  --mid: #1e3428;
+  --line: rgba(255, 255, 255, 0.08);
+  --line2: rgba(255, 255, 255, 0.14);
+  --muted: rgba(255, 255, 255, 0.66);
+  --gold: #C6922A;
+  --gold-bright: #E8B73E;
+  --teal: #1A6B5C;
+  --teal-bright: #22A88F;
+  color: #fff;
+  background: var(--page);
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sideways rows: snap, hide the scrollbar, let the next card peek in. */
+.hc-row {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 16px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.hc-row::-webkit-scrollbar { display: none; }
+.hc-row > * { scroll-snap-align: start; }
+/* The end spacer must never be a snap point: while listings load it is the
+   only child, and the browser would stay snapped to it (row starts scrolled). */
+.hc-row > [aria-hidden='true']:not([class*='skel']) { scroll-snap-align: none; }
+
+@keyframes hc-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hc-slide { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes hc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.hc-screen { animation: hc-in 180ms ease-out both; }
+.hc-screen-slide { animation: hc-slide 200ms ease-out both; }
+.hc-skel { background: #1b3025; animation: hc-pulse 1.4s ease-in-out infinite; }
+.hc-sheet { animation: hc-in 160ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .hc-screen, .hc-screen-slide, .hc-sheet { animation: none; }
+  .hc-skel { animation: none; }
+}
+
+/* Safe areas for the installed app (notch, home bar). */
+.hc-tabbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.hc-pinned { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.hc-top { padding-top: max(14px, env(safe-area-inset-top)); }
+
+.hc-app a:focus-visible, .hc-app button:focus-visible, .hc-app input:focus-visible, .hc-app select:focus-visible, .hc-app summary:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+/* Bottom sheets (filters, area): the tab bar hides while one is open, and the
+   footer button keeps clear of Android's gesture bar and the iPhone home bar. */
+html[data-hc-sheet] .hc-tabbar { display: none; }
+.hc-sheet-panel { max-height: 90vh; max-height: 90dvh; }
+.hc-sheet-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+/* The website's own pages shown inside the app (calculators, list a property,
+   legal...): keep their content clear of the tab bar. */
+.hc-website-page { padding-top: 8px; }
+
+/* Text boxes at 16px on phones, so iPhone doesn't zoom in when one is tapped. */
+@media (pointer: coarse) {
+  .hc-app input:not([type='checkbox']):not([type='radio']):not([type='range']), .hc-app textarea, .hc-app select { font-size: 16px; }
+}

@@ -62,10 +62,16 @@ function isPublic(l: Listing): boolean {
   return statusOk && modOk;
 }
 
+// Kept in memory only, and only for 5 minutes: a page opened later (or the
+// phone app left open in the background) fetches the sheet again, so a sold or
+// removed listing disappears at the latest 5 minutes after it changes.
+const MAX_AGE_MS = 5 * 60 * 1000;
 let cache: Promise<Listing[]> | null = null;
+let cachedAt = 0;
 
 export function loadListings(): Promise<Listing[]> {
-  if (cache) return cache;
+  if (cache && Date.now() - cachedAt < MAX_AGE_MS) return cache;
+  cachedAt = Date.now();
   if (!CSV_URL) {
     cache = Promise.resolve(SEED_LISTINGS);
     return cache;
@@ -83,6 +89,7 @@ export function loadListings(): Promise<Listing[]> {
       return rows.map(mapRow).filter(isPublic);
     } catch (err) {
       console.warn('[HomesConnect] CSV load failed, using seed data:', err);
+      cachedAt = 0; // try the sheet again next time instead of keeping the seed data
       return SEED_LISTINGS;
     }
   })();
