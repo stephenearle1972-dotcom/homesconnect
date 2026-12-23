@@ -21,6 +21,15 @@ mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok    ' : 'FAILED'} ${what}`); if (!ok) failed++; };
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+// Netlify's review toolbar exists only on preview links (never the real site)
+// and sits over the tab bar, so the checks hide it.
+const hideNetlifyToolbar = async (ctx) => {
+  await ctx.route(/app\.netlify\.com|netlify-cdp|\/\.netlify\/(?:cdp|drawer)/, r => r.abort());
+  await ctx.addInitScript(() => {
+    const css = '[data-netlify-deploy-id],iframe[title="Netlify Drawer"]{display:none!important}';
+    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); });
+  });
+};
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
 const STAND_IN_OFFER = () => {
@@ -34,9 +43,9 @@ const STAND_IN_OFFER = () => {
 async function android() {
   console.log('\n== Pixel 7 (Chrome, Android)');
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+  const ctx = await browser.newContext({ ...devices['Pixel 7'] }); await hideNetlifyToolbar(ctx);
   const page = await ctx.newPage();
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   check(await page.locator('link[rel="manifest"]').count() === 1, 'phone home page links the app manifest');
   const m = await (await page.request.get(BASE + '/manifest.webmanifest')).json();
   check(m.name === 'HomesConnect' && m.display === 'standalone' && m.start_url === '/', 'manifest: name HomesConnect, opens full screen at Home');
@@ -67,7 +76,7 @@ async function android() {
   if (!real) check(await page.evaluate(() => window.__standInPrompted), 'Install opens the install dialog');
 
   // Not now hides it for 7 days
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   await page.evaluate(STAND_IN_OFFER);
   await page.getByTestId('install-banner').waitFor({ timeout: 6000 });
   await page.getByTestId('install-banner').getByText('Not now').click();
@@ -77,14 +86,14 @@ async function android() {
   check(!(await page.getByTestId('install-banner').isVisible()), '"Not now" hides the banner');
 
   // /app without an offer: the menu steps
-  await page.goto(BASE + '/app', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/app', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   await page.waitForTimeout(3300);
   check(await page.getByText('Add it in 2 steps').isVisible(), '/app on Android: install steps');
   check(await fits(page), '/app fits the screen');
   await shot(page, 'app-page-pixel7');
 
   // Listings must never come from a saved copy: browse, then look in the cache.
-  await page.goto(BASE + '/listings', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/listings', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   await page.waitForTimeout(1000);
   const cached = await page.evaluate(async () => {
     const out = [];
@@ -105,9 +114,9 @@ async function android() {
 async function iphone() {
   console.log('\n== iPhone 13 (Safari)');
   const browser = await webkit.launch();
-  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] }); await hideNetlifyToolbar(ctx);
   const page = await ctx.newPage();
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.goto(BASE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   check(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href') === '/app/apple-touch-icon.png', 'iPhone home-screen icon set');
   check((await page.request.get(BASE + '/app/apple-touch-icon.png')).ok(), 'iPhone icon file loads');
   check(await page.getByTestId('get-app-button').isVisible(), '"Get app" button in the header');
@@ -124,10 +133,10 @@ async function iphone() {
 
   // Opened from the Home Screen icon
   const b2 = await webkit.launch();
-  const c2 = await b2.newContext({ ...devices['iPhone 13'] });
+  const c2 = await b2.newContext({ ...devices['iPhone 13'] }); await hideNetlifyToolbar(c2);
   await c2.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
   const p2 = await c2.newPage();
-  await p2.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await p2.goto(BASE + '/', { waitUntil: 'load' }); await p2.waitForTimeout(1500);
   await p2.waitForTimeout(3600);
   check(!(await p2.getByTestId('get-app-button').isVisible()) && !(await p2.getByTestId('install-banner').isVisible()), 'in the installed app: no "Get app" button, no banner');
   await shot(p2, 'installed-iphone13');
@@ -137,7 +146,8 @@ async function iphone() {
 async function desktop() {
   console.log('\n== Computer (Chrome)');
   const browser = await chromium.launch();
-  const page = await (await browser.newContext({ viewport: { width: 1366, height: 860 } })).newPage();
+  const dctx = await browser.newContext({ viewport: { width: 1366, height: 860 } }); await hideNetlifyToolbar(dctx);
+  const page = await dctx.newPage();
   await page.goto(BASE + '/', { waitUntil: 'load' });
   await page.waitForTimeout(3600);
   check(await page.locator('link[rel="manifest"]').count() === 0, 'computer: website unchanged (no manifest on Home)');

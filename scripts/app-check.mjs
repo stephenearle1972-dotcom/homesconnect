@@ -11,6 +11,15 @@ mkdirSync(OUT, { recursive: true });
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok    ' : 'FAILED'} ${what}`); if (!ok) failed++; };
 const shot = (page, name, full = false) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: full });
+// Netlify's review toolbar exists only on preview links (never the real site)
+// and sits over the tab bar, so the checks hide it.
+const hideNetlifyToolbar = async (ctx) => {
+  await ctx.route(/app\.netlify\.com|netlify-cdp|\/\.netlify\/(?:cdp|drawer)/, r => r.abort());
+  await ctx.addInitScript(() => {
+    const css = '[data-netlify-deploy-id],iframe[title="Netlify Drawer"]{display:none!important}';
+    document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); });
+  });
+};
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const tab = (page, label) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: label, exact: true });
 const settle = (page) => page.waitForLoadState('load').then(() => page.waitForTimeout(1200));
@@ -18,7 +27,7 @@ const settle = (page) => page.waitForLoadState('load').then(() => page.waitForTi
 async function phone(engine, profile, tag) {
   console.log(`\n${tag}`);
   const browser = await engine.launch();
-  const ctx = await browser.newContext(profile);
+  const ctx = await browser.newContext(profile); await hideNetlifyToolbar(ctx);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -119,7 +128,8 @@ async function phone(engine, profile, tag) {
 async function desktop() {
   console.log('\ncomputer');
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1366, height: 860 } });
+  const dctx = await browser.newContext({ viewport: { width: 1366, height: 860 } }); await hideNetlifyToolbar(dctx);
+  const page = await dctx.newPage();
   await page.goto(BASE + '/', { waitUntil: 'load' }); await page.waitForTimeout(1500);
   check(!(await page.getByRole('navigation', { name: 'Main' }).isVisible().catch(() => false)), 'computer: no tab bar, website as before');
   check(await page.locator('footer').isVisible(), 'computer: website footer');
