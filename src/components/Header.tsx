@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import Logo from './Logo';
 import { WA_LINK } from '../lib/constants';
+import { isStandalone } from '../lib/pwa';
+import { PhoneIcon } from './app/icons';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `text-sm uppercase tracking-[0.2em] font-medium transition-colors ${
@@ -16,6 +18,8 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 export default function Header() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  // The "Get app" button: hidden only inside the installed app.
+  const showGetApp = !isStandalone();
 
   // On the home route, scroll to #pricing directly so it lands cleanly below the
   // sticky header (a plain /#pricing reload re-mounts the SPA before #pricing exists,
@@ -61,6 +65,12 @@ export default function Header() {
               List Property
             </Link>
           </div>
+          {showGetApp && (
+            <Link to="/app" onClick={close} className="md:hidden inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border-soft bg-white/5 text-sm font-semibold text-white" data-testid="get-app-button">
+              <PhoneIcon />
+              <span>Get app</span>
+            </Link>
+          )}
           <button
             type="button"
             className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl text-soft hover:text-white hover:bg-white/5 transition-colors"
@@ -92,6 +102,7 @@ export default function Header() {
             <NavLink to="/search" className={mobileLinkClass} onClick={close}>Search</NavLink>
             <NavLink to="/calculators" className={mobileLinkClass} onClick={close}>Calculators</NavLink>
             <NavLink to="/conveyancers" className={mobileLinkClass} onClick={close}>Conveyancers</NavLink>
+            {showGetApp && <NavLink to="/app" className={mobileLinkClass} onClick={close}>Get the app</NavLink>}
             <a
               href="/#pricing"
               className="block rounded-xl px-4 py-3 text-sm uppercase tracking-[0.2em] font-medium text-soft hover:text-white hover:bg-white/5 transition-colors"
