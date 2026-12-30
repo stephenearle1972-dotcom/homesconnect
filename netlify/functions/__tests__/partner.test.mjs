@@ -21,3 +21,12 @@ test('partnerLandingPath tags the agent form, or falls back to the plain form', 
   );
   assert.equal(partnerLandingPath('bad code!'), '/list-property?seller=agent');
 });
+
+test('codeFromEvent reads the code from the original /p/<code> path', async () => {
+  const { codeFromEvent } = await import('../partner.js');
+  assert.equal(codeFromEvent({ rawUrl: 'https://homesconnect.co.za/p/Lavendren', queryStringParameters: {} }), 'lavendren');
+  assert.equal(codeFromEvent({ path: '/p/lavendren/', queryStringParameters: { code: '' } }), 'lavendren');
+  assert.equal(codeFromEvent({ path: '/.netlify/functions/partner', queryStringParameters: { code: 'lavendren' } }), 'lavendren');
+  assert.equal(codeFromEvent({ rawUrl: 'https://homesconnect.co.za/p/bad%20code' }), '');
+  assert.equal(codeFromEvent({ rawUrl: 'https://homesconnect.co.za/p/%E0%A4%A' }), '');
+});

@@ -10,8 +10,25 @@
 import { cleanPartnerCode, partnerLandingPath } from './_lib/partner.js';
 import { logHcEvent } from './_lib/hcEvents.js';
 
+// The code comes from the original path (/p/<code>). Netlify does not
+// reliably pass a query placeholder from a rewrite to a function (seen on
+// deploy preview 4: ?code= arrived empty), so the path is read first and
+// ?code= is only a fallback.
+export function codeFromEvent(event) {
+  for (const raw of [event.rawUrl, event.path]) {
+    if (!raw) continue;
+    let pathname = String(raw);
+    try { pathname = new URL(pathname, 'https://x').pathname; } catch { continue; }
+    const m = pathname.match(/^\/p\/([^/]+)\/?$/);
+    if (m) {
+      try { return cleanPartnerCode(decodeURIComponent(m[1])); } catch { return ''; }
+    }
+  }
+  return cleanPartnerCode((event.queryStringParameters || {}).code);
+}
+
 export const handler = async (event) => {
-  const code = cleanPartnerCode((event.queryStringParameters || {}).code);
+  const code = codeFromEvent(event);
   if (code) {
     await logHcEvent({
       event_type: 'partner_link_open',
